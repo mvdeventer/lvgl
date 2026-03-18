@@ -1,0 +1,8 @@
+# Copyright (c) 2026
+# SPDX-License-Identifier: Apache-2.0
+
+description: Good Display GDEW027W3 264x176 BW e-Paper V2 (SSD1680 controller)
+
+compatible: "gooddisplay,gdew027w3"
+
+include: solomon,ssd1680.yaml

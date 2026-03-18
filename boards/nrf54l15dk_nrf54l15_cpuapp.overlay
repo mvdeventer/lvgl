@@ -1,0 +1,85 @@
+/*
+ * Copyright (c) 2026
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Waveshare 2.7inch e-Paper HAT V2 (SSD1680 controller)
+ * Resolution: 264 x 176
+ *
+ * Wiring on the nRF54L15DK GPIO headers (Port 1 / Port 2 only — Port 0
+ * pins are not broken out on this DK):
+ *
+ *   Display signal  nRF54L15DK header pin  GPIO
+ *   --------------  ---------------------  ----
+ *   CLK  (SCK)   -> P2 header, col SCK     P2.06
+ *   DIN  (MOSI)  -> P2 header, col MOSI    P2.08
+ *   CS           -> P2 header              P2.10  (active-low)
+ *   DC           -> P1 header              P1.11  (active-high, Data/Command)
+ *   RST          -> P1 header              P1.12  (active-low)
+ *   BUSY         -> P1 header              P1.14  (active-high) [shares LED3]
+ *   VCC          -> 3.3V
+ *   GND          -> GND
+ *
+ * Note: P1.14 is also LED3 on the DK; the LED will be non-functional while
+ * the display BUSY line is connected.
+ */
+
+/delete-node/ &led3;
+
+/ {
+	chosen {
+		zephyr,display = &waveshare_epd;
+	};
+
+	aliases {
+		/delete-property/ led3;
+	};
+
+	mipi_dbi_waveshare: mipi-dbi-waveshare {
+		compatible = "zephyr,mipi-dbi-spi";
+		spi-dev = <&spi21>;
+		dc-gpios = <&gpio1 11 GPIO_ACTIVE_HIGH>;
+		reset-gpios = <&gpio1 12 GPIO_ACTIVE_LOW>;
+		write-only;
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		waveshare_epd: ssd16xxfb@0 {
+			compatible = "solomon,ssd1680";
+			mipi-max-frequency = <4000000>;
+			reg = <0>;
+			width = <296>;
+			height = <176>;
+			busy-gpios = <&gpio1 14 GPIO_ACTIVE_HIGH>;
+			tssv = <0x80>;
+
+			full {
+				border-waveform = <0x05>;
+			};
+		};
+	};
+};
+
+&pinctrl {
+	spi21_default: spi21_default {
+		group1 {
+			psels = <NRF_PSEL(SPIM_SCK,  2, 6)>,
+				<NRF_PSEL(SPIM_MOSI, 2, 8)>;
+		};
+	};
+
+	spi21_sleep: spi21_sleep {
+		group1 {
+			psels = <NRF_PSEL(SPIM_SCK,  2, 6)>,
+				<NRF_PSEL(SPIM_MOSI, 2, 8)>;
+			low-power-enable;
+		};
+	};
+};
+
+&spi21 {
+	status = "okay";
+	pinctrl-0 = <&spi21_default>;
+	pinctrl-1 = <&spi21_sleep>;
+	pinctrl-names = "default", "sleep";
+	cs-gpios = <&gpio2 10 GPIO_ACTIVE_LOW>;
+};
