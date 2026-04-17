@@ -3,6 +3,9 @@
 		{
 			"name": "lvgl",
 			"path": "."
+		},
+		{
+			"path": "../ec_lvgl"
 		}
 	],
 	"settings": {}
